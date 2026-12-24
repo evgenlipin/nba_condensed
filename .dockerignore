@@ -1,0 +1,13 @@
+.git
+.github
+.claude
+.kimi-code
+.pytest_cache
+.env
+cache
+docs
+games
+output
+release_check
+tests
+docker-compose.override.yml

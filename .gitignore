@@ -1,0 +1,14 @@
+games/*
+!games/.gitkeep
+output/
+cache/
+.pytest_cache/
+.env
+.claude/
+.kimi-code/
+AGENTS.md
+AGENTS.override.md
+docker-compose.override.yml
+CLAUDE.md
+docs/
+release_check/

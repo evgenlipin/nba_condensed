@@ -1,0 +1,16 @@
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
+services:
+  analyze:
+    build:
+      context: .
+      dockerfile: docker/analyze.Dockerfile
+    image: nba_condensed-analyze
+    network_mode: none
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - .:/project
+      - ./games:/project/games:ro
+    logging: *logging

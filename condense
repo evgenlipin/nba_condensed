@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# ./condense — все новые матчи из games/; ./condense "games/<матч>.mkv" — один; ./condense --help — флаги
+cd "$(dirname "$0")" || exit 1
+exec docker compose run --rm analyze python -m nbacondensed "$@"

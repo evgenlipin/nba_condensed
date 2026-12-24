@@ -1,0 +1,7 @@
+# Intel/AMD GPU decoding (VAAPI): cp docker-compose.gpu.example.yml docker-compose.override.yml
+services:
+  analyze:
+    # gid of the "render" group on your machine: getent group render
+    group_add: ["992"]
+    devices:
+      - /dev/dri:/dev/dri

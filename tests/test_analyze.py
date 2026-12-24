@@ -1,0 +1,41 @@
+import csv
+
+from nbacondensed.analyze import analyze
+from tests.conftest import FIXTURES
+
+CLIP = str(FIXTURES / "espn_8s.mkv")
+ESPN_BOX = (605, 476, 690, 503)
+
+
+def test_resume_after_interrupt(tmp_path):
+    cache = tmp_path / "clip.readings.csv"
+    with cache.with_suffix(".part").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["# box", *ESPN_BOX])
+        w.writerows([["0.000", ""], ["0.500", ""], ["1.000", ""]])
+        f.write("1.5")  # недописанная строка — как при обрыве
+    readings = analyze(CLIP, cache)
+    times = [r.t for r in readings]
+    assert times[:4] == [0.0, 0.5, 1.0, 1.5]
+    assert times == sorted(set(times))
+    assert cache.exists() and not cache.with_suffix(".part").exists()
+    assert any(r.value is not None for r in readings[3:])
+
+
+def test_unfinished_read_not_cached(tmp_path, monkeypatch):
+    import nbacondensed.analyze as an
+    monkeypatch.setattr(an, "read_frames", lambda *a, **k: iter(()))  # ffmpeg упал до первого кадра
+    cache = tmp_path / "clip.readings.csv"
+    cache.with_suffix(".part").write_text(f"# box,{','.join(map(str, ESPN_BOX))}\n0.000,\n")
+    try:
+        analyze(CLIP, cache)
+        raise AssertionError("ожидалась ошибка")
+    except RuntimeError:
+        pass
+    assert not cache.exists() and cache.with_suffix(".part").exists()
+
+
+def test_cached_readings_reused(tmp_path):
+    cache = tmp_path / "clip.readings.csv"
+    cache.write_text("# box,1,2,3,4\n0.000,482.0\n")
+    assert [(r.t, r.value) for r in analyze("missing.mkv", cache)] == [(0.0, 482.0)]
