@@ -134,7 +134,47 @@ def test_foreign_small_clock_in_next_quarter_keeps_previous_quarter():
                 + clock(434, 460, 520, running=False) + clock(460, 600, 520))
     rs = timeline(readings)
     assert max(r.period for r in rs) == 2
-    assert all(r.v_start > 6 for r in rs if r.period == 2)
+    assert all(r.v_start > 6 for r in rs)
+
+
+def test_foreign_small_clock_before_replay_keeps_previous_quarter():
+    # после чужих 0:05 свои часы возвращаются на 8:35: пять секунд ушли на повтор
+    readings = (clock(0, 60, 68.0, tenths=True) + [Reading(60 + i * 0.5, None) for i in range(280)]
+                + clock(200, 400, 720) + clock(400, 430, 520, running=False) + clock(430, 434, 5.0, tenths=True)
+                + clock(434, 460, 515, running=False) + clock(460, 600, 515))
+    rs = timeline(readings)
+    assert max(r.period for r in rs) == 2
+    assert all(r.v_start > 6 for r in rs)
+
+
+def test_foreign_small_clock_after_missed_quarter_start_keeps_previous_quarter():
+    # начало Q2 тоже было за кадром: первое виденное показание — 10:00
+    readings = (clock(0, 60, 68.0, tenths=True) + [Reading(60 + i * 0.5, None) for i in range(480)]
+                + clock(300, 380, 600) + clock(380, 530, 520, running=False) + clock(530, 534, 5.0, tenths=True)
+                + clock(534, 560, 520, running=False) + clock(560, 700, 520))
+    rs = timeline(readings)
+    assert max(r.period for r in rs) == 2
+    assert any(r.period == 2 and r.v_start == 720 for r in rs)
+    assert all(r.v_start > 6 for r in rs)
+
+
+def test_foreign_small_clock_near_next_quarter_end_keeps_previous_quarter():
+    # Q2 видна с 12:00 до 0:20: конец видимого отрезка не должен мешать распознать чужие 0:05
+    readings = (clock(0, 60, 68.0, tenths=True) + [Reading(60 + i * 0.5, None) for i in range(280)]
+                + clock(200, 900, 720) + clock(900, 930, 20, running=False) + clock(930, 934, 5.0, tenths=True)
+                + clock(934, 960, 20, running=False) + clock(960, 1040, 20.0, tenths=True))
+    rs = timeline(readings)
+    assert max(r.period for r in rs) == 2
+    assert all(r.v_start > 6 for r in rs)
+
+
+def test_impossible_missed_quarter_start_is_foreign_clock():
+    # между своими 0:08 и чужими 10:00 всего 20 с записи: две минуты начала Q2 там не помещаются
+    readings = (clock(0, 120, 128.0, tenths=True) + [Reading(120 + i * 0.5, None) for i in range(40)]
+                + clock(140, 180, 600))
+    rs = timeline(readings)
+    assert {r.period for r in rs} == {1}
+    assert all(r.v_start <= 128 for r in rs)
 
 
 @pytest.mark.parametrize("foreign", [290, 715])
