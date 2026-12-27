@@ -94,10 +94,13 @@ def starts_period(r: Run) -> bool:
 
 
 def new_period(a: Run, b: Run, a_continues: bool = False) -> bool:
-    """Часы a дошли (или за кадром успели дойти) до нуля, b стартует с начала четверти (12:00) или овертайма (5:00).
+    """Часы a дошли (или за кадром успели дойти) до нуля, b относится к началу следующей четверти или овертайма.
 
     a_continues — позже в записи четверть a продолжается: значит, она не кончилась за кадром."""
-    starts = starts_period(b)
+    full = QUARTER if b.v_start > OVERTIME else OVERTIME
+    late_start = (not a_continues and PERIOD_TAIL < b.v_start <= QUARTER
+                  and a.v_end + full - b.v_start <= b.start - a.end + DISPLAY_STEP)
+    starts = starts_period(b) or late_start
     if a.v_end <= PERIOD_END:
         return starts
     return starts and not a_continues and a.v_end <= PERIOD_TAIL and a.v_end <= b.start - a.end
@@ -109,15 +112,14 @@ def continues(a: Run, b: Run) -> bool:
 
 
 def in_next_period(a: Run, c: Run, rs: list[Run]) -> bool:
-    """c мелькнул на остановке следующей четверти: между a и c она началась, а после c её часы пошли с того же показания."""
+    """c мелькнул на остановке следующей четверти: до и после c идут согласованные часы этой четверти."""
     between = [r for r in rs if r.start >= a.end - 1 and r.end <= c.start]
     for s in between:
-        if not starts_period(s):
+        if not new_period(a, s):
             continue
         for p in between:
             if (p is s or continues(s, p)) and any(
-                    d.start >= c.end and d.start - p.end <= CONTINUE_WINDOW
-                    and abs(p.v_end - d.v_start) <= DISPLAY_STEP and continues(p, d) for d in rs):
+                    d.start >= c.end and d.start - p.end <= CONTINUE_WINDOW and continues(p, d) for d in rs):
                 return True
     return False
 
