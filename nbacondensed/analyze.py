@@ -7,7 +7,6 @@ from pathlib import Path
 
 import numpy as np
 
-from nbacondensed import frames
 from nbacondensed.frames import read_frames
 from nbacondensed.locate import clock_box
 from nbacondensed.ocr import Ocr, parse_clock
@@ -17,8 +16,6 @@ from nbacondensed.timeline import Reading
 LOCATE_SAMPLES = 50
 FPS = 2.0
 WORKERS = 12
-SPEED_VAAPI = 10.0
-SPEED_CPU = 3.0
 
 _ocr: Ocr | None = None
 
@@ -83,12 +80,12 @@ def read_clock(path: str, box: tuple[int, int, int, int], pool, out: Path, fps: 
             if i % 200 == 0:
                 f.flush()
             if times[i] >= next_report:
-                print(f"  {fmt(times[i])} of {fmt(total)}", flush=True)
+                print(f"  {times[i] / total:.0%}", flush=True)
                 next_report += PROGRESS_EVERY
     # ffmpeg, упавший до первого кадра, не бросает исключения — недочитанное не должно стать готовым кешем
     last = times[-1] if times else start
     if total and total - last > MAX_TAIL:
-        raise RuntimeError(f"reading stopped at {fmt(last)} of {fmt(total)} — run again, it will resume from there")
+        raise RuntimeError(f"reading stopped at {last / total:.0%} — run again, it will resume from there")
 
 
 def load_part(path: Path) -> tuple[tuple[int, int, int, int], list[Reading]]:
@@ -116,8 +113,7 @@ def analyze(path: str, cache: Path, fps: float = FPS) -> list[Reading]:
             print("  looking for the game clock on screen…", flush=True)
             box, done = locate(path, dur, pool), []
         start = done[-1].t + 1 / fps if done else 0.0
-        speed = SPEED_VAAPI if frames.uses_vaapi() else SPEED_CPU
-        print(f"  reading the clock from {fmt(start)} of {fmt(dur)}, ~{(dur - start) / 60 / speed:.0f} min; "
+        print(f"  reading the clock from {start / dur:.0%}; "
               "safe to interrupt — it will resume from there", flush=True)
         # переписываем через временный файл: обрыв в эту секунду не должен стереть накопленное
         tmp = part.with_suffix(".tmp")

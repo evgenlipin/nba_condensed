@@ -88,12 +88,13 @@ needs this reading; later runs reuse the cache.
 ## Reading the report
 
 ```
-2:13:39 → 55:46 (2.4× shorter) ✓
+condensed: 55:46 ✓
 ```
 
 **✓** means the game clock adds up. **⚠** means part of the game may be missing: watching is still possible, but
 please [open an issue](https://github.com/evgenlipin/nba_condensed/issues) with the report line and
-`cache/<game>.readings.csv` (numbers only, no video). `--details` shows periods, overtimes and other spoilers.
+`cache/<game>.readings.csv` (numbers only, no video). `--details` shows the source duration, compression ratio, periods,
+overtimes and other spoilers.
 
 ## Keeping free throws (experimental)
 

@@ -27,10 +27,12 @@ class Report:
 
     def text(self, duration: float, details: bool = False, readings: str = "cache/<game>.readings.csv") -> str:
         """Строка отчёта; ⚠ — выход за норму: часы шли не 48:00 (±1 %) или часы скачут на стыках кусков."""
-        shorter = f"{duration / self.kept:.1f}× shorter" if self.kept else "nothing kept"
-        line = f"  {fmt(duration)} → {fmt(self.kept)} ({shorter}) " + (
-            "✓" if self.ok else f"⚠ the game clock doesn't add up, so part of the game may be missing: "
-                                f"open an issue with this line and {readings}")
+        status = ("✓" if self.ok else f"⚠ the game clock doesn't add up, so part of the game may be missing: "
+                                      f"open an issue with this line and {readings}")
+        line = f"  condensed: {fmt(self.kept)} {status}"
+        if details:
+            shorter = f"{duration / self.kept:.1f}× shorter" if self.kept else "nothing kept"
+            line = f"  {fmt(duration)} → {fmt(self.kept)} ({shorter}) {status}"
         if not details:
             return line
         periods = f"quarters {min(self.periods, 4)}"
